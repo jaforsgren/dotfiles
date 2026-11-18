@@ -417,7 +417,7 @@ ocv() {
 
 # Swedish personnummer: append Luhn control digit to YYMMDDNNN or YYYYMMDDNNN, prints YYYYMMDDNNNC
 # Luhn is computed over the 10-digit form only (century excluded)
-pnr() {
+ssn() {
   local digits="${1//[^0-9]/}"
   local short_length=9 long_length=11
   local short
@@ -434,7 +434,7 @@ pnr() {
       short=${digits:2}
       ;;
     *)
-      echo "usage: pnr <YYMMDDNNN|YYYYMMDDNNN> (got ${#digits} digits)" >&2
+      echo "usage: ssn <YYMMDDNNN|YYYYMMDDNNN> (got ${#digits} digits)" >&2
       return 1
       ;;
   esac
