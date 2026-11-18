@@ -415,6 +415,39 @@ ocv() {
   rm "$file"
 }
 
+# Swedish personnummer: append Luhn control digit to YYMMDDNNN or YYYYMMDDNNN, prints YYYYMMDDNNNC
+# Luhn is computed over the 10-digit form only (century excluded)
+pnr() {
+  local digits="${1//[^0-9]/}"
+  local short_length=9 long_length=11
+  local short
+
+  case ${#digits} in
+    "$short_length")
+      local yy=${digits:0:2} current_yy century
+      current_yy=$(date +%y)
+      century=$(( 10#$yy > 10#$current_yy ? 19 : 20 ))
+      short=$digits
+      digits="$century$digits"
+      ;;
+    "$long_length")
+      short=${digits:2}
+      ;;
+    *)
+      echo "usage: pnr <YYMMDDNNN|YYYYMMDDNNN> (got ${#digits} digits)" >&2
+      return 1
+      ;;
+  esac
+
+  local sum=0 i product
+  for (( i = 0; i < short_length; i++ )); do
+    product=$(( ${short:i:1} * (i % 2 == 0 ? 2 : 1) ))
+    sum=$(( sum + product / 10 + product % 10 ))
+  done
+
+  echo "$digits$(( (10 - sum % 10) % 10 ))"
+}
+
 alias lgtm='/Users/johanforsgren/DEV/PERSONAL/LGTMFaster/lgtmfaster'
 alias postoffice='/Users/johanforsgren/DEV/PERSONAL/postOffice/postOffice'
 alias po='postoffice'
