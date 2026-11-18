@@ -415,7 +415,7 @@ ocv() {
   rm "$file"
 }
 
-# Swedish personnummer: append Luhn control digit to YYMMDDNNN or YYYYMMDDNNN, prints YYYYMMDDNNNC
+# Swedish personnummer: append Luhn control digit to YYMMDDNNN or YYYYMMDDNNN, prints and copies YYYYMMDDNNNC
 # Luhn is computed over the 10-digit form only (century excluded)
 ssn() {
   local digits="${1//[^0-9]/}"
@@ -445,7 +445,9 @@ ssn() {
     sum=$(( sum + product / 10 + product % 10 ))
   done
 
-  echo "$digits$(( (10 - sum % 10) % 10 ))"
+  local result="$digits$(( (10 - sum % 10) % 10 ))"
+  printf '%s' "$result" | pbcopy
+  echo "$result"
 }
 
 alias lgtm='/Users/johanforsgren/DEV/PERSONAL/LGTMFaster/lgtmfaster'
