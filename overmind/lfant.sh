@@ -40,3 +40,12 @@ overmind_lfant_windowless_processes() {
   overmind status -s "$OVERMIND_LFANT_SOCKET" 2>/dev/null |
     awk -v pid="$OVERMIND_LFANT_WINDOWLESS_PID" 'NR > 1 && $2 == pid && $NF == "running" { print $1 }'
 }
+
+# Procfile lines are "<process>: <command>".
+overmind_lfant_procfile_processes() {
+  cut -d: -f1 "$1"
+}
+
+overmind_lfant_procfile_command() {
+  sed -n "s/^${2}: //p" "$1"
+}

@@ -168,26 +168,40 @@ DEV_DEAD_STATE=dead
 DEV_WINDOWLESS_STATE="no window"
 DEV_WINDOWLESS_REMEDY="its tmux window was closed, overmind can't restart it. Run: dev down && dev up"
 DEV_CRASH_TAIL_LINES=20
+# "<shortcut>:<service>" — a shortcut selects every Procfile process named "<service>-*".
+DEV_SERVICE_SHORTCUTS=(
+  s:sejfa
+  i:insurify
+  c:claimdocs
+  ib:iibproxy
+  p:payments
+  pe:persona
+  w:whisper
+)
 # shellcheck source=overmind/lfant.sh
 source "${DEV_OVERMIND_DIR}/lfant.sh"
 
 _dev_usage() {
   cat <<USAGE
-usage: dev <command> [process]
-  up               start all servers; if already up, restart only dead processes
-  down             stop everything
-  ls               list every process with overmind state and health check result
-  logs [process]   open lnav with combined logs, or just one process
-  attach <process> interactive tmux connection to a process (restarts it first if dead)
-  status           show process status
-  clear            clear the log file
-  help             full docs (docs/dev.md)
+usage: dev <command> [process...]
+  up, u                     start all servers; if already up, restart only dead processes
+  down, d                   stop everything
+  reload, rl                apply changed Procfile commands, restarting only those processes
+  ls, l                     list every process with overmind state and health check result
+  logs, lg [process...]     open lnav with combined logs, or just the given processes
+  attach, a <process>       interactive tmux connection to a process (restarts it first if dead)
+  restart, r <process...>   restart the given processes
+  stop, st <process...>     stop the given processes, overmind keeps running (dev up starts them again)
+  status, s                 show process status
+  clear, c                  clear the log file
+  help, h                   full docs (docs/dev.md)
 process names (partial match ok): $(_dev_process_names | tr '\n' ' ')
+service shortcuts (all processes of a service): ${DEV_SERVICE_SHORTCUTS[*]}
 USAGE
 }
 
 _dev_process_names() {
-  cut -d: -f1 "$DEV_PROCFILE"
+  overmind_lfant_procfile_processes "$DEV_PROCFILE"
 }
 
 _dev_process_dir() {
@@ -275,6 +289,38 @@ _dev_resolve_process() {
   esac
 }
 
+_dev_shortcut_service() {
+  local shortcut="$1"
+  local entry
+  for entry in "${DEV_SERVICE_SHORTCUTS[@]}"; do
+    if [[ "${entry%%:*}" == "$shortcut" ]]; then
+      echo "${entry#*:}"
+      return
+    fi
+  done
+  return 1
+}
+
+# Resolves each query (service shortcut or process name) to Procfile processes, one per line.
+_dev_resolve_processes() {
+  local query service
+  for query in "$@"; do
+    if service="$(_dev_shortcut_service "$query")"; then
+      _dev_process_names | grep -E "^${service}-"
+    else
+      _dev_resolve_process "$query" || return 1
+    fi
+  done | awk '!seen[$0]++'
+  return "${PIPESTATUS[0]}"
+}
+
+# Builds the lnav filter for "process IN ('a', 'b')" from newline-separated process names.
+_dev_lnav_process_filter() {
+  local quoted
+  quoted="$(sed "s/.*/'&'/" <<<"$1" | paste -sd, -)"
+  echo ":filter-expr :process IN (${quoted})"
+}
+
 _dev_process_state() {
   overmind_lfant_statuses | awk -v name="$1" '$1 == name { print $2 }'
 }
@@ -294,8 +340,29 @@ _dev_restart_if_dead() {
 
   echo "dev: ${process} is dead, last ${DEV_CRASH_TAIL_LINES} log lines:"
   _dev_process_log_tail "$process"
-  echo "dev: restarting ${process}"
-  overmind restart -s "$OVERMIND_LFANT_SOCKET" "$process"
+  _dev_overmind_processes restart "$process"
+}
+
+# Runs an overmind per-process command (restart/stop) on already resolved process names.
+_dev_overmind_processes() {
+  local action="$1"
+  shift
+  echo "dev: ${action} $*"
+  overmind "$action" -s "$OVERMIND_LFANT_SOCKET" "$@"
+}
+
+# Runs an overmind per-process command on process queries (names, partial names, shortcuts).
+_dev_control_processes() {
+  local action="$1"
+  shift
+  local processes
+
+  [[ $# -gt 0 ]] || { _dev_usage >&2; return 1; }
+  _dev_require_running || return 1
+  processes="$(_dev_resolve_processes "$@")" || return 1
+  # Word splitting is intended: one argument per process name.
+  # shellcheck disable=SC2086
+  _dev_overmind_processes "$action" $processes
 }
 
 _dev_require_running() {
@@ -324,27 +391,35 @@ _dev_down() {
 
 dev() {
   local command="${1:-}"
-  local process
+  local process processes
 
   case "$command" in
-    up)
+    up|u)
       "${ALIASES_DIR}/tmux-sessions/start-overmind.sh"
       ;;
-    down)
+    down|d)
       _dev_down
       ;;
-    logs)
+    reload|rl)
+      "${DEV_OVERMIND_DIR}/reload.sh"
+      ;;
+    logs|lg)
       if [[ -n "${2:-}" ]]; then
-        process="$(_dev_resolve_process "$2")" || return 1
-        lnav -I "$OVERMIND_LFANT_LNAV_CONFIG_DIR" -c ":filter-expr :process = '${process}'" "$OVERMIND_LFANT_LOG_FILE"
+        processes="$(_dev_resolve_processes "${@:2}")" || return 1
+        lnav -I "$OVERMIND_LFANT_LNAV_CONFIG_DIR" -c "$(_dev_lnav_process_filter "$processes")" "$OVERMIND_LFANT_LOG_FILE"
       else
         lnav -I "$OVERMIND_LFANT_LNAV_CONFIG_DIR" "$OVERMIND_LFANT_LOG_FILE"
       fi
       ;;
-    attach)
+    attach|a)
       [[ -n "${2:-}" ]] || { _dev_usage >&2; return 1; }
       _dev_require_running || return 1
-      process="$(_dev_resolve_process "$2")" || return 1
+      processes="$(_dev_resolve_processes "$2")" || return 1
+      if [[ "$(grep -c . <<<"$processes")" -ne 1 ]]; then
+        echo "dev: attach needs one process, '${2}' matches:" $processes >&2
+        return 1
+      fi
+      process="$processes"
       if overmind_lfant_windowless_processes | grep -qxF "$process"; then
         echo "dev: ${process}: ${DEV_WINDOWLESS_REMEDY}" >&2
         return 1
@@ -353,17 +428,23 @@ dev() {
       # overmind attaches with its own tmux server; unset TMUX so it works from inside a tmux pane.
       TMUX= overmind connect -s "$OVERMIND_LFANT_SOCKET" "$process"
       ;;
-    ls)
+    restart|r)
+      _dev_control_processes restart "${@:2}"
+      ;;
+    stop|st)
+      _dev_control_processes stop "${@:2}"
+      ;;
+    ls|l)
       _dev_ls
       ;;
-    status)
+    status|s)
       _dev_require_running || return 1
       overmind status -s "$OVERMIND_LFANT_SOCKET"
       ;;
-    help)
+    help|h)
       glow  "${DOTFILES_DOCS_DIR}/dev.md"
       ;;
-    clear)
+    clear|c)
       : > "$OVERMIND_LFANT_LOG_FILE"
       echo "dev: cleared ${OVERMIND_LFANT_LOG_FILE}"
       ;;

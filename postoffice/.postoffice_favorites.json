@@ -7,6 +7,10 @@
     "SAPI/policies/CREATE/2 offer",
     "SAPI/policies/CREATE/3 policy",
     "SAPI/policies/GET/get policy by id",
-    "SAPI/policies/GET/list policies"
+    "SAPI/policies/GET/list policies",
+    "bigtusk-services/GetSanctionDetails",
+    "bigtusk-services/persona/SyncSanctions",
+    "bigtusk-services/persona/v1.PersonaSanctionService/GetSanctionDetails",
+    "bigtusk-services/persona/v1.PersonaSanctionService/SyncSanctions"
   ]
 }

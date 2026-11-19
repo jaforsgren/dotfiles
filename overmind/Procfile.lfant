@@ -1,10 +1,10 @@
 sejfa-appapi: cd-sejfa && make debug-appapi
 sejfa-worker: cd-sejfa && DEVELOPHUB_LOCAL_PACKAGES=false make debug-worker
-claimdocs-grpc: cd-cd && make run-grpc
-claimdocs-worker: cd-cd && make run-worker
+claimdocs-grpc: cd-cd && DEVELOPHUB_LOCAL_PACKAGES=false  make run-grpc
+claimdocs-worker: cd-cd && DEVELOPHUB_LOCAL_PACKAGES=false  make run-worker
 iibproxy-grpc: cd-bts && cd iib-proxy && DEVELOPHUB_LOCAL_PACKAGES=false make run-grpc
-insurify-grpc: cd-bts && cd Insurify && make run-grpc
-insurify-worker: cd-bts && cd Insurify && make run-worker
+insurify-grpc: cd-bts && cd Insurify && DEVELOPHUB_LOCAL_PACKAGES=false make run-grpc
+insurify-worker: cd-bts && cd Insurify && DEVELOPHUB_LOCAL_PACKAGES=false make run-worker
 payments-grpc: cd-bts && cd payments && DEVELOPHUB_LOCAL_PACKAGES=false make run-grpc
 payments-webapi: cd-bts && cd payments && DEVELOPHUB_LOCAL_PACKAGES=false make run-webapi
 payments-worker: cd-bts && cd payments && DEVELOPHUB_LOCAL_PACKAGES=false make run-worker

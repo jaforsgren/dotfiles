@@ -28,7 +28,7 @@ dotnet() {
   pwd
 }
 
-procfile_command="$(sed -n "s/^${PROCESS}: //p" "$PROCFILE")"
+procfile_command="$(overmind_lfant_procfile_command "$PROCFILE" "$PROCESS")"
 [[ -n "$procfile_command" ]] || { echo "process-dir: unknown process '${PROCESS}'" >&2; exit 1; }
 
 eval "$procfile_command" 2>/dev/null

@@ -8,20 +8,36 @@ Run all lfant .NET apps (big-tusks-services + Sejfa.Internal) via [overmind](htt
 |---|---|
 | `dev up` / `dev u` | Start all / restart dead processes |
 | `dev down` / `dev d` | Stop everything and close tmux |
+| `dev reload` / `dev rl` | Apply changed Procfile commands (restarts only those processes) |
 | `dev ls` / `dev l` | Process states, health and ports |
 | `dev status` / `dev s` | Raw overmind status (PID/state) |
-| `dev logs` / `dev lg [process]` | View all or filtered logs in lnav |
+| `dev logs` / `dev lg [process...]` | View all or filtered logs in lnav |
 | `dev attach` / `dev a <process>` | Attach to process (restarts if dead) |
-| `dev restart` / `dev r <process>` | Restart one process |
+| `dev restart` / `dev r <process...>` | Restart the given processes |
+| `dev stop` / `dev st <process...>` | Stop the given processes (overmind keeps running) |
 | `dev clear` / `dev c` | Clear combined log |
 | `dev help` / `dev h` | Show help |
 | `dev` | List process names |
+
+**Process arguments** take a full name, a unique partial name (`appapi`) or a service shortcut that selects every process of that service. Shortcuts are defined in `DEV_SERVICE_SHORTCUTS`:
+
+| Shortcut | Service |
+|---|---|
+| `s` | sejfa |
+| `i` | insurify |
+| `c` | claimdocs |
+| `ib` | iibproxy |
+| `p` | payments |
+| `pe` | persona |
+| `w` | whisper |
+
+`dev r s` restarts sejfa-appapi and sejfa-worker; `dev r s i` restarts sejfa and insurify; `dev lg pe` shows persona logs only. `dev st s` stops sejfa; `dev up` (or `dev r s`) starts it again. `attach` needs exactly one process.
 
 **`dev up` is safe to rerun:**
 - No session → start everything.
 - Overmind stopped → restart it, preserve logs.
 - Running → restart only dead processes.
-- Procfile changed → show diff; requires `dev down && dev up`.
+- Procfile changed → show diff; run `dev reload`, or `dev down && dev up` if processes were added or removed.
 
 ## tmux & logs
 
@@ -62,5 +78,9 @@ Each key shows only that service's processes (`:filter-expr :process LIKE '<serv
 Adding a service to `Procfile.lfant`? Add a key for it in `keymap.json` too.
 
 Log format: `<timestamp> <process> | <line>`
+
+## Changing the Procfile
+
+overmind reads `Procfile.lfant` only at start. `dev reload` applies changed commands to the running instance and restarts only the processes whose line changed. It rewrites the per-process script overmind runs from its temp dir (`overmind/reload.sh` explains why that works), so it depends on overmind internals: verified on 2.5.1, and it refuses rather than guessing if a process isn't run from such a script. Adding or removing a process still needs `dev down && dev up`.
 
 

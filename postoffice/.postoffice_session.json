@@ -2,11 +2,7 @@
   "collection_name": "",
   "environment_name": "",
   "combined_view": true,
-  "mode": 1,
-  "breadcrumb": [
-    "SAPI",
-    "auth",
-    "LOGIN"
-  ],
+  "mode": 12,
+  "breadcrumb": [],
   "cursor": 0
 }

@@ -107,7 +107,7 @@ fi
 
 if overmind_lfant_is_running; then
     if procfile_changed_since_start; then
-        echo "Not restarting anything. Run 'dev down && dev up' to apply the Procfile."
+        echo "Not restarting anything. Run 'dev reload' to apply changed commands, or 'dev down && dev up' if processes were added or removed."
         exit 1
     fi
     restart_dead_processes

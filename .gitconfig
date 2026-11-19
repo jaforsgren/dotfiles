@@ -81,3 +81,6 @@
 	template = /Users/johanforsgren/DEV/notes/setup/.git-commit-message.txt
 [rebase]
 	updateRefs = true
+[includeIf "gitdir:~/DEV/PERSONAL/"]
+    path = ~/.gitconfig-personal
+	path = /Users/johanforsgren/.gitconfig-personal
