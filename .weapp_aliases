@@ -301,8 +301,35 @@ _dev_state_color() {
   esac
 }
 
+_dev_ls_row() {
+  local process="$1" statuses="$2" windowless="$3"
+  local state port
+  state="$(awk -v name="$process" '$1 == name { print $2 }' <<<"$statuses")"
+  grep -qxF "$process" <<<"$windowless" && state="$DEV_WINDOWLESS_STATE"
+  port="$(_dev_health_port "$process")"
+  printf "  %-18s %s %s %s\n" "$process" \
+    "$(_dev_state_color "${state:-$DEV_NOT_STARTED_STATE}")" "$(_dev_health "$port")" "${port:--}"
+}
+
+# Rows are built concurrently (each health probe can take up to DEV_HEALTH_TIMEOUT_SECONDS), into
+# numbered files so they print in Procfile order. The subshell keeps job control from announcing
+# every background job in the interactive shell.
+_dev_ls_rows() (
+  local statuses="$1" windowless="$2"
+  local rows_dir process index=0
+  rows_dir="$(mktemp -d)"
+  trap 'command rm -rf "$rows_dir"' EXIT
+
+  while read -r process; do
+    _dev_ls_row "$process" "$statuses" "$windowless" >"$(printf '%s/%03d' "$rows_dir" "$index")" &
+    index=$((index + 1))
+  done < <(_dev_process_names)
+  wait
+  cat "$rows_dir"/*
+)
+
 _dev_ls() {
-  local statuses="" windowless="" process state port
+  local statuses="" windowless=""
 
   if overmind_lfant_is_running; then
     statuses="$(overmind_lfant_statuses)"
@@ -312,13 +339,7 @@ _dev_ls() {
   fi
 
   printf "  %-18s %-12s %-10s %s\n" "PROCESS" "STATE" "HEALTH" "PORT"
-  while read -r process; do
-    state="$(awk -v name="$process" '$1 == name { print $2 }' <<<"$statuses")"
-    grep -qxF "$process" <<<"$windowless" && state="$DEV_WINDOWLESS_STATE"
-    port="$(_dev_health_port "$process")"
-    printf "  %-18s %s %s %s\n" "$process" \
-      "$(_dev_state_color "${state:-$DEV_NOT_STARTED_STATE}")" "$(_dev_health "$port")" "${port:--}"
-  done < <(_dev_process_names)
+  _dev_ls_rows "$statuses" "$windowless"
 
   if [[ -n "$windowless" ]]; then
     echo "dev: $(tr '\n' ' ' <<<"$windowless")- ${DEV_WINDOWLESS_REMEDY}" >&2
