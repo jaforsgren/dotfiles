@@ -294,6 +294,15 @@ _dev_shortcut_service() {
   return 1
 }
 
+_dev_warn_services_without_shortcut() {
+  local shortcut_services service
+  shortcut_services="$(printf '%s\n' "${DEV_SERVICE_SHORTCUTS[@]#*:}")"
+  while read -r service; do
+    grep -qxF "$service" <<<"$shortcut_services" ||
+      echo "dev: service '${service}' has no shortcut, add one to DEV_SERVICE_SHORTCUTS in .weapp_aliases" >&2
+  done < <(overmind_lfant_procfile_services "$DEV_PROCFILE")
+}
+
 # Resolves each query (service shortcut or process name) to Procfile processes, one per line.
 _dev_resolve_processes() {
   local query service
@@ -388,6 +397,7 @@ dev() {
 
   case "$command" in
     up|u)
+      _dev_warn_services_without_shortcut
       "${ALIASES_DIR}/tmux-sessions/start-overmind.sh"
       ;;
     down|d)
@@ -399,9 +409,9 @@ dev() {
     logs|lg)
       if [[ -n "${2:-}" ]]; then
         processes="$(_dev_resolve_processes "${@:2}")" || return 1
-        lnav -I "$OVERMIND_LFANT_LNAV_CONFIG_DIR" -c "$(_dev_lnav_process_filter "$processes")" "$OVERMIND_LFANT_LOG_FILE"
+        "$OVERMIND_LFANT_LNAV_SCRIPT" -c "$(_dev_lnav_process_filter "$processes")" "$OVERMIND_LFANT_LOG_FILE"
       else
-        lnav -I "$OVERMIND_LFANT_LNAV_CONFIG_DIR" "$OVERMIND_LFANT_LOG_FILE"
+        "$OVERMIND_LFANT_LNAV_SCRIPT" "$OVERMIND_LFANT_LOG_FILE"
       fi
       ;;
     attach|a)

@@ -8,8 +8,7 @@ OVERMIND_LFANT_LOG_FILE=/tmp/overmind-lfant.log
 OVERMIND_LFANT_PROCFILE_SNAPSHOT=/tmp/overmind-lfant.Procfile
 # Sourced into interactive shells too, where cd may be wrapped or CDPATH set and print extra output.
 OVERMIND_LFANT_DOTFILES_DIR="$(CDPATH= builtin cd -- "$(dirname "${BASH_SOURCE[0]}")/.." >/dev/null && builtin pwd)"
-# Passed to lnav -I so it loads the overmind_log format (formats/overmind/overmind_log.json).
-OVERMIND_LFANT_LNAV_CONFIG_DIR="${OVERMIND_LFANT_DOTFILES_DIR}/overmind/lnav"
+OVERMIND_LFANT_LNAV_SCRIPT="${OVERMIND_LFANT_DOTFILES_DIR}/overmind/lnav.sh"
 
 # Procfile lines use the cd-* aliases, which non-interactive shells don't have by default.
 overmind_lfant_load_aliases() {
@@ -44,6 +43,11 @@ overmind_lfant_windowless_processes() {
 # Procfile lines are "<process>: <command>".
 overmind_lfant_procfile_processes() {
   cut -d: -f1 "$1"
+}
+
+# Process names are "<service>-<role>"; prints each service once, sorted.
+overmind_lfant_procfile_services() {
+  overmind_lfant_procfile_processes "$1" | cut -d- -f1 | sort -u
 }
 
 overmind_lfant_procfile_command() {
