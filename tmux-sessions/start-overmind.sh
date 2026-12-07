@@ -16,6 +16,7 @@ PROCFILE_SNAPSHOT="$OVERMIND_LFANT_PROCFILE_SNAPSHOT"
 APPS_WINDOW=apps
 LOGS_WINDOW=logs
 ECHO_RETRY_SECONDS=2
+TRIM_LOG_INTERVAL_SECONDS=300
 
 # Process names to launch, already resolved by `dev up`; none launches every Procfile process.
 SELECTED_PROCESSES=("$@")
@@ -35,7 +36,8 @@ overmind_start_cmd() {
 }
 # overmind echo exits when the master isn't up yet or restarts, so keep reattaching.
 # stamp-log.pl adds the timestamps lnav needs and strips color codes.
-ECHO_LOOP_CMD="while true; do overmind echo -s '${SOCKET}' 2>/dev/null | '${OVERMIND_DIR}/stamp-log.pl' >> '${LOG_FILE}'; sleep ${ECHO_RETRY_SECONDS}; done"
+# The trim loop runs as a background job of the same pane, so it dies with the logs window.
+ECHO_LOOP_CMD="(while true; do '${OVERMIND_DIR}/trim-log.sh'; sleep ${TRIM_LOG_INTERVAL_SECONDS}; done) & while true; do overmind echo -s '${SOCKET}' 2>/dev/null | '${OVERMIND_DIR}/stamp-log.pl' >> '${LOG_FILE}'; sleep ${ECHO_RETRY_SECONDS}; done"
 
 INFRA_COMPOSE_FILE="${APP_ROOT}/develophub-docker/docker-compose.yml"
 
@@ -140,6 +142,9 @@ if ! tmux has-session -t "=${SESSION}" 2>/dev/null; then
     echo "Attach with: tmux attach-session -t \"=${SESSION}\""
     exit 0
 fi
+
+# Sessions started before the trim loop existed have no loop in their logs window.
+"${OVERMIND_DIR}/trim-log.sh"
 
 if ! window_exists "$LOGS_WINDOW"; then
     echo "Recreating missing ${LOGS_WINDOW} window"

@@ -98,6 +98,8 @@ Adding a service to `Procfile.lfant`? Its lnav key is generated automatically, b
 
 Log format: `<timestamp> <process> | <line>`
 
+The combined log (`/tmp/overmind-lfant.log`) is capped. Every 5 minutes, the logs window runs `overmind/trim-log.sh`, which keeps only the last 50k lines once the file passes 50 MB. `dev up` also runs it once. `dev clear` empties the log entirely.
+
 ## Changing the Procfile
 
 Processes run with `DEVELOPHUB_LOCAL_PACKAGES=false` (set in `overmind/procshell.sh`), so they build against published DevelopHub packages. To build a process against the local `develophub.common` sources, prefix its Procfile command with `DEVELOPHUB_LOCAL_PACKAGES=true` (as `sejfa-appapi` does).
