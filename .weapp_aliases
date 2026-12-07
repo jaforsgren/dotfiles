@@ -448,6 +448,34 @@ dev() {
   esac
 }
 
+DEV_COMMANDS=(up down reload ls logs attach restart stop status clear help)
+# Commands whose arguments are processes (long and short names).
+DEV_PROCESS_COMMANDS=(logs lg attach a restart r stop st)
+
+_dev_shortcut_names() {
+  local entry
+  for entry in "${DEV_SERVICE_SHORTCUTS[@]}"; do
+    echo "${entry%%:*}"
+  done
+}
+
+_dev_complete() {
+  local current="${COMP_WORDS[COMP_CWORD]}"
+  local candidates
+
+  if [[ "$COMP_CWORD" -eq 1 ]]; then
+    candidates="${DEV_COMMANDS[*]}"
+  elif [[ " ${DEV_PROCESS_COMMANDS[*]} " == *" ${COMP_WORDS[1]} "* ]]; then
+    candidates="$(_dev_process_names) $(_dev_shortcut_names)"
+  else
+    return
+  fi
+  # Word splitting is intended: candidates is a whitespace-separated word list.
+  # shellcheck disable=SC2207
+  COMPREPLY=($(compgen -W "$candidates" -- "$current"))
+}
+complete -F _dev_complete dev
+
 echo "Weapp aliases loaded"
 
 

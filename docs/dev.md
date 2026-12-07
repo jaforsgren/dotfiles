@@ -19,6 +19,8 @@ Run all lfant .NET apps (big-tusks-services + Sejfa.Internal) via [overmind](htt
 | `dev help` / `dev h` | Show help |
 | `dev` | List process names |
 
+**Tab completion:** `dev <TAB>` completes commands. After a command that takes processes (`logs`, `attach`, `restart`, `stop`), `<TAB>` completes process names and service shortcuts.
+
 **Process arguments** take a full name, a unique partial name (`appapi`) or a service shortcut that selects every process of that service. Shortcuts are defined in `DEV_SERVICE_SHORTCUTS`:
 
 | Shortcut | Service |
