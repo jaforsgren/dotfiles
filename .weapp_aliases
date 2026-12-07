@@ -476,6 +476,7 @@ alias status='function _status(){
     "claim-documentation / GrpcServer:8091"
     "sejfa Internal / GrpcServer:8111"
     "sejfa Internal / Worker:8281" 
+    "sejfa Internal / NotificationWorker:8291"
     "Hubs Backend / GrpcServer:8891" 
     "Hubs Backend / Worker:8881" 
   );
