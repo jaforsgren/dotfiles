@@ -5,7 +5,9 @@
     "examples/servicebus-listeners.json",
     "/Users/johanforsgren/DEV/PERSONAL/postOffice/examples/servicebus-listeners.json",
     "/Users/johanforsgren/DEV/PERSONAL/postOffice/examples/servicebus-events.json",
-    "/Users/johanforsgren/DEV/collections/release-26q4-user-stories.postman_collection.json"
+    "/Users/johanforsgren/DEV/collections/release-26q4-user-stories.postman_collection.json",
+    "/Users/johanforsgren/DEV/collections/sejfa-internal-user-stories.postman_collection.json",
+    "/Users/johanforsgren/DEV/collections/sejfa-notification-worker.postman_collection.json"
   ],
   "environment_paths": [
     "/Users/johanforsgren/DEV/collections/Big tusks.postman_environment.json",
@@ -15,7 +17,9 @@
     "bigtusk-services",
     "Claim Created Events",
     "SAPI",
-    "release-26q4 user stories"
+    "release-26q4 user stories",
+    "sejfa-internal user stories",
+    "sejfa notification worker"
   ],
   "active_environment_names": [
     "Big tusks"

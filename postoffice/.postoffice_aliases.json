@@ -8,6 +8,17 @@
         "--forceMerge"
       ]
     },
+    "release-26q4": {
+      "command": "workflow",
+      "args": [
+        "run",
+        "/Users/johanforsgren/DEV/collections/workflows/release-26q4-user-stories/release-26q4-user-stories.yaml",
+        "-c",
+        "/Users/johanforsgren/DEV/collections/release-26q4-user-stories.postman_collection.json",
+        "-e",
+        "/Users/johanforsgren/DEV/collections/Big tusks.postman_environment.json"
+      ]
+    },
     "sapi-testenv-merge": {
       "command": "merge",
       "args": [
@@ -16,6 +27,17 @@
         "--forceMerge",
         "-o",
         "examples/servicebus-events.js"
+      ]
+    },
+    "sejfa": {
+      "command": "workflow",
+      "args": [
+        "run",
+        "/Users/johanforsgren/DEV/collections/workflows/sejfa-internal-user-stories/sejfa-internal-user-stories.yaml",
+        "-c",
+        "/Users/johanforsgren/DEV/collections/sejfa-internal-user-stories.postman_collection.json",
+        "-e",
+        "/Users/johanforsgren/DEV/collections/Big tusks.postman_environment.json"
       ]
     }
   }

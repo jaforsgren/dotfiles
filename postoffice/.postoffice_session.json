@@ -1,8 +1,12 @@
 {
   "collection_name": "",
-  "environment_name": "",
+  "environment_name": "Big tusks",
   "combined_view": true,
-  "mode": 12,
-  "breadcrumb": [],
-  "cursor": 0
+  "mode": 1,
+  "breadcrumb": [
+    "bigtusk-services",
+    "iib-proxy",
+    "v1.PolicyService"
+  ],
+  "cursor": 5
 }
