@@ -26,6 +26,12 @@
                 },
                 "x37": {
                     "command": ":filter-expr :process LIKE 'whisper-%'"
+                },
+                "x56": {
+                    "command": ":mark"
+                },
+                "x79": {
+                    "command": "|lnav-copy-text"
                 }
             }
         }
