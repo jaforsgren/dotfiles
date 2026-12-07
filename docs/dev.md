@@ -46,6 +46,7 @@ Session: `ta overmind`
 - `apps` — overmind (`--any-can-die`; crashes are isolated).
 - `logs` — log collector + lnav.
 - Detach from process: tmux prefix twice, then `d`.
+- Copy text: tmux prefix twice, then `[`. `v` / `V` selects characters / lines, `y` copies to the clipboard.
 - Never close a process's window (`prefix x` / `prefix &`) while attached: overmind can't recreate it. The process then shows as `no window` in `dev ls`, `dev a` and `dev r` can't reach it, and only `dev down && dev up` brings it back.
 
 **lnav shortcuts**
@@ -54,15 +55,21 @@ Session: `ta overmind`
 |---|---|
 | `e` / `E` | Next / previous error |
 | `w` / `W` | Next / previous warning |
-| `h` / `l` | Scroll horizontally |
+| `V` | Mark / unmark line (same as `m`) |
+| `J` / `K` | Mark line and move down / up |
+| `M` | Mark all lines from the last mark to here |
+| `y` | Copy marked lines to clipboard (same as `c`) |
+| `C` | Clear marks |
+| `Ctrl-W` | Toggle word wrap (lnav remembers it between restarts); `h` / `l` scroll horizontally when off |
 | `G` | End of log / follow |
+| `q` or `:q` `Enter` `Enter` | Quit (the first `Enter` only accepts the `:quit` completion) |
 | `:set-min-log-level warning` | Hide info/debug |
 | `:filter-expr :process = 'persona-grpc'` | Filter process |
 | `0`–`7` | Service filter (see below) |
 
 **lnav service filters** (`overmind/lnav/configs/overmind/keymap.json`)
 
-Each key shows only that service's processes (`:filter-expr :process LIKE '<service>-%'`). These replace lnav's default `1`–`7` time jumps.
+Each key shows only that service's processes (`:filter-expr :process LIKE '<service>-%'`). These replace lnav's default `1`–`7` time jumps. `V` and `y` are bound there too, so they match tmux copy mode.
 
 | Key | Shows |
 |---|---|
