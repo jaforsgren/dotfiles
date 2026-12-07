@@ -177,7 +177,7 @@ source "${DEV_OVERMIND_DIR}/lfant.sh"
 _dev_usage() {
   cat <<USAGE
 usage: dev <command> [process...]
-  up, u                     start all servers; if already up, restart only dead processes
+  up, u [process...]        start all servers, or only the given ones; if already up, restart only dead processes
   down, d                   stop everything
   reload, rl                apply changed Procfile commands, restarting only those processes
   ls, l                     list every process with overmind state and health check result
@@ -398,7 +398,13 @@ dev() {
   case "$command" in
     up|u)
       _dev_warn_services_without_shortcut
-      "${ALIASES_DIR}/tmux-sessions/start-overmind.sh"
+      processes=""
+      if [[ $# -gt 1 ]]; then
+        processes="$(_dev_resolve_processes "${@:2}")" || return 1
+      fi
+      # Word splitting is intended: one argument per process name.
+      # shellcheck disable=SC2086
+      "${ALIASES_DIR}/tmux-sessions/start-overmind.sh" $processes
       ;;
     down|d)
       _dev_down
@@ -460,7 +466,7 @@ dev() {
 
 DEV_COMMANDS=(up down reload ls logs attach restart stop status clear help)
 # Commands whose arguments are processes (long and short names).
-DEV_PROCESS_COMMANDS=(logs lg attach a restart r stop st)
+DEV_PROCESS_COMMANDS=(up u logs lg attach a restart r stop st)
 
 _dev_shortcut_names() {
   local entry

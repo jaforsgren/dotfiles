@@ -6,7 +6,7 @@ Run all lfant .NET apps (big-tusks-services + Sejfa.Internal) via [overmind](htt
 
 | Command | Action |
 |---|---|
-| `dev up` / `dev u` | Start all / restart dead processes |
+| `dev up` / `dev u [process...]` | Start all (or only the given processes) / restart dead processes |
 | `dev down` / `dev d` | Stop everything and close tmux |
 | `dev reload` / `dev rl` | Apply changed Procfile commands (restarts only those processes) |
 | `dev ls` / `dev l` | Process states, health and ports |
@@ -19,7 +19,7 @@ Run all lfant .NET apps (big-tusks-services + Sejfa.Internal) via [overmind](htt
 | `dev help` / `dev h` | Show help |
 | `dev` | List process names |
 
-**Tab completion:** `dev <TAB>` completes commands. After a command that takes processes (`logs`, `attach`, `restart`, `stop`), `<TAB>` completes process names and service shortcuts.
+**Tab completion:** `dev <TAB>` completes commands. After a command that takes processes (`up`, `logs`, `attach`, `restart`, `stop`), `<TAB>` completes process names and service shortcuts.
 
 **Process arguments** take a full name, a unique partial name (`appapi`) or a service shortcut that selects every process of that service. Shortcuts are defined in `DEV_SERVICE_SHORTCUTS`:
 
@@ -35,10 +35,12 @@ Run all lfant .NET apps (big-tusks-services + Sejfa.Internal) via [overmind](htt
 
 `dev r s` restarts sejfa-appapi and sejfa-worker; `dev r s i` restarts sejfa and insurify; `dev lg pe` shows persona logs only. `dev st s` stops sejfa; `dev up` (or `dev r s`) starts it again. `attach` needs exactly one process.
 
+**Starting a subset:** `dev up s c` starts only sejfa and claimdocs, which saves memory and build time. overmind fixes its process list at start, so processes left out show as `not started` in `dev ls` and `dev restart` can't start them. To change the set, run `dev down && dev up <process...>`. `dev reload` skips changed processes that weren't launched.
+
 **`dev up` is safe to rerun:**
 - No session → start everything.
 - Overmind stopped → restart it, preserve logs.
-- Running → restart only dead processes.
+- Running → restart only dead processes. Passing processes while overmind is running is refused, because overmind can't change its process list.
 - Procfile changed → show diff; run `dev reload`, or `dev down && dev up` if processes were added or removed.
 
 ## tmux & logs

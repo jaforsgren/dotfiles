@@ -17,11 +17,22 @@ APPS_WINDOW=apps
 LOGS_WINDOW=logs
 ECHO_RETRY_SECONDS=2
 
+# Process names to launch, already resolved by `dev up`; none launches every Procfile process.
+SELECTED_PROCESSES=("$@")
+
 # -N: overmind would otherwise inject $PORT, but ports come from each app's appsettings.
 # --any-can-die: by default one crashing app makes overmind stop all the others.
 # -H: run processes through procshell.sh so Procfile lines can use the cd-* aliases.
+# -l: launch only the selected processes. The others don't exist for this overmind run, so
+#     `dev restart` can't start them later; that needs `dev down && dev up <process...>`.
 # `command` skips interactive rm/cp aliases (e.g. rm -i) in the pane's shell.
-OVERMIND_START_CMD="command rm -f '${SOCKET}' && command cp '${PROCFILE}' '${PROCFILE_SNAPSHOT}' && overmind start -N --any-can-die -H '${OVERMIND_DIR}/procshell.sh' -f '${PROCFILE}' -d '${APP_ROOT}' -s '${SOCKET}'"
+overmind_start_cmd() {
+    local cmd="command rm -f '${SOCKET}' && command cp '${PROCFILE}' '${PROCFILE_SNAPSHOT}' && overmind start -N --any-can-die -H '${OVERMIND_DIR}/procshell.sh' -f '${PROCFILE}' -d '${APP_ROOT}' -s '${SOCKET}'"
+    if [[ ${#SELECTED_PROCESSES[@]} -gt 0 ]]; then
+        cmd+=" -l '$(IFS=,; echo "${SELECTED_PROCESSES[*]}")'"
+    fi
+    echo "$cmd"
+}
 # overmind echo exits when the master isn't up yet or restarts, so keep reattaching.
 # stamp-log.pl adds the timestamps lnav needs and strips color codes.
 ECHO_LOOP_CMD="while true; do overmind echo -s '${SOCKET}' 2>/dev/null | '${OVERMIND_DIR}/stamp-log.pl' >> '${LOG_FILE}'; sleep ${ECHO_RETRY_SECONDS}; done"
@@ -44,7 +55,7 @@ start_overmind_in_new_apps_window() {
         tmux kill-window -t "=${SESSION}:${APPS_WINDOW}"
     fi
     tmux new-window -d -b -t "=${SESSION}:${LOGS_WINDOW}" -n "$APPS_WINDOW" -c "$APP_ROOT"
-    tmux send-keys -t "=${SESSION}:${APPS_WINDOW}" "$OVERMIND_START_CMD" C-m
+    tmux send-keys -t "=${SESSION}:${APPS_WINDOW}" "$(overmind_start_cmd)" C-m
     tmux move-window -r -t "=${SESSION}:"
 }
 
@@ -91,7 +102,7 @@ procfile_changed_since_start() {
 if ! tmux has-session -t "=${SESSION}" 2>/dev/null; then
     : > "$LOG_FILE"
     tmux new-session -d -s "$SESSION" -n "$APPS_WINDOW" -c "$APP_ROOT"
-    tmux send-keys -t "=${SESSION}:${APPS_WINDOW}" "$OVERMIND_START_CMD" C-m
+    tmux send-keys -t "=${SESSION}:${APPS_WINDOW}" "$(overmind_start_cmd)" C-m
     create_logs_window
     tmux select-window -t "=${SESSION}:${LOGS_WINDOW}"
 
@@ -106,6 +117,10 @@ if ! window_exists "$LOGS_WINDOW"; then
 fi
 
 if overmind_lfant_is_running; then
+    if [[ ${#SELECTED_PROCESSES[@]} -gt 0 ]]; then
+        echo "overmind is already running, it can't change which processes it launched. Run 'dev down && dev up ${SELECTED_PROCESSES[*]}'."
+        exit 1
+    fi
     if procfile_changed_since_start; then
         echo "Not restarting anything. Run 'dev reload' to apply changed commands, or 'dev down && dev up' if processes were added or removed."
         exit 1

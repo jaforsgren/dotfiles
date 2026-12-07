@@ -68,16 +68,24 @@ if [[ "$running_processes" != "$procfile_processes" ]]; then
   fail "$FULL_RESTART_REMEDY"
 fi
 
+# `dev up <process...>` launches a subset; the rest have no overmind script to rewrite and will
+# read the new Procfile on the next `dev up` anyway.
+launched_processes="$(overmind_lfant_statuses | cut -d' ' -f1)"
 changed=()
 while read -r process; do
   if [[ "$(overmind_lfant_procfile_command "$OVERMIND_LFANT_PROCFILE_SNAPSHOT" "$process")" != \
     "$(overmind_lfant_procfile_command "$PROCFILE" "$process")" ]]; then
-    changed+=("$process")
+    if grep -qxF "$process" <<<"$launched_processes"; then
+      changed+=("$process")
+    else
+      echo "dev reload: ${process} changed but isn't launched, nothing to restart"
+    fi
   fi
 done <<<"$procfile_processes"
 
 if [[ ${#changed[@]} -eq 0 ]]; then
-  echo "dev reload: Procfile unchanged, nothing to reload"
+  cp "$PROCFILE" "$OVERMIND_LFANT_PROCFILE_SNAPSHOT"
+  echo "dev reload: no launched process changed, nothing to reload"
   exit 0
 fi
 
