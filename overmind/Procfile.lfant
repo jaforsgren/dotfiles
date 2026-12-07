@@ -1,5 +1,6 @@
 sejfa-appapi: cd-sejfa && make debug-appapi
 sejfa-worker: cd-sejfa && DEVELOPHUB_LOCAL_PACKAGES=false make debug-worker
+sejfa-notification: cd-sejfa && DEVELOPHUB_LOCAL_PACKAGES=false make debug-notification-worker
 claimdocs-grpc: cd-cd && DEVELOPHUB_LOCAL_PACKAGES=false  make run-grpc
 claimdocs-worker: cd-cd && DEVELOPHUB_LOCAL_PACKAGES=false  make run-worker
 iibproxy-grpc: cd-bts && cd iib-proxy && DEVELOPHUB_LOCAL_PACKAGES=false make run-grpc
