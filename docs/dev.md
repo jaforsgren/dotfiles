@@ -1,6 +1,6 @@
 # dev cheatsheet
 
-Run all lfant .NET apps (big-tusks-services + Sejfa.Internal) via [overmind](https://github.com/DarthSim/overmind), with combined logs in **lnav**. Defined in `.weapp_aliases`.
+Run all lfant .NET apps (big-tusks-services, Sejfa.Internal and sejfa-internal-hubs-backend) via [overmind](https://github.com/DarthSim/overmind), with combined logs in **lnav**. Defined in `.weapp_aliases`.
 
 ## Commands
 
@@ -29,6 +29,7 @@ Run all lfant .NET apps (big-tusks-services + Sejfa.Internal) via [overmind](htt
 | `s` | sejfa |
 | `i` | insurify |
 | `c` | claimdocs |
+| `h` | hubs |
 | `ib` | iibproxy |
 | `p` | payments |
 | `pe` | persona |
@@ -85,12 +86,13 @@ Current keys:
 |---|---|
 | `0` | All services (clear filter) |
 | `1` | claimdocs |
-| `2` | iibproxy |
-| `3` | insurify |
-| `4` | payments |
-| `5` | persona |
-| `6` | sejfa |
-| `7` | whisper |
+| `2` | hubs |
+| `3` | iibproxy |
+| `4` | insurify |
+| `5` | payments |
+| `6` | persona |
+| `7` | sejfa |
+| `8` | whisper |
 
 Adding a service to `Procfile.lfant`? Its lnav key is generated automatically, but the keys after it shift up by one. `dev up` warns when a service has no entry in `DEV_SERVICE_SHORTCUTS`, so add one there.
 

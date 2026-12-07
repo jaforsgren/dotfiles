@@ -3,6 +3,8 @@ sejfa-worker: cd-sejfa && make debug-worker
 sejfa-notification: cd-sejfa && make debug-notification-worker
 claimdocs-grpc: cd-cd && make run-grpc
 claimdocs-worker: cd-cd && make run-worker
+hubs-webapi: cd-hubs && make run-webapi
+hubs-worker: cd-hubs && make run-worker
 iibproxy-grpc: cd-bts && cd iib-proxy && make run-grpc
 insurify-grpc: cd-bts && cd Insurify && make run-grpc
 insurify-worker: cd-bts && cd Insurify && make run-worker

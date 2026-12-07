@@ -29,6 +29,7 @@ alias cd-sejfa-api='cd-dev && cd lfant/sejfa-api'
 alias cd-sejfa-web='cd-dev && cd lfant/sejfa-web'
 alias cd-lfant='cd-dev && cd lfant'
 alias cd-sapi='cd-lfant && cd sejfa/sapi'
+alias cd-hubs='cd-lfant && cd sejfa/sejfa-internal-hubs-backend'
 alias cd-common='cd-lfant && cd common'
 alias cd-protos='cd-common && cd develophub-protos'
 alias cd-bts='cd-lfant && cd big-tusks-services'
@@ -171,6 +172,7 @@ DEV_SERVICE_SHORTCUTS=(
   s:sejfa
   i:insurify
   c:claimdocs
+  h:hubs
   ib:iibproxy
   p:payments
   pe:persona
