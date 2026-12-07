@@ -1,6 +1,6 @@
 # Shared by tmux-sessions/start-overmind.sh and the `dev` helper in .weapp_aliases.
 OVERMIND_LFANT_SESSION=overmind
-OVERMIND_LFANT_APP_ROOT=/Users/johanforsgren/DEV/lfant
+OVERMIND_LFANT_APP_ROOT="${HOME}/DEV/lfant"
 OVERMIND_LFANT_SOCKET=/tmp/overmind-lfant.sock
 OVERMIND_LFANT_LOG_FILE=/tmp/overmind-lfant.log
 # Copy of the Procfile taken when overmind starts: overmind never re-reads the Procfile, so this
