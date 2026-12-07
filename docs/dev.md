@@ -11,6 +11,7 @@ Run all lfant .NET apps (big-tusks-services + Sejfa.Internal) via [overmind](htt
 | `dev reload` / `dev rl` | Apply changed Procfile commands (restarts only those processes) |
 | `dev ls` / `dev l` | Process states, health and ports |
 | `dev status` / `dev s` | Raw overmind status (PID/state) |
+| `dev wait` / `dev w` | Wait until every launched process is healthy, then send a macOS notification |
 | `dev logs` / `dev lg [process...]` | View all or filtered logs in lnav |
 | `dev attach` / `dev a <process>` | Attach to process (restarts if dead) |
 | `dev restart` / `dev r <process...>` | Restart the given processes |
@@ -34,6 +35,8 @@ Run all lfant .NET apps (big-tusks-services + Sejfa.Internal) via [overmind](htt
 | `w` | whisper |
 
 `dev r s` restarts sejfa-appapi and sejfa-worker; `dev r s i` restarts sejfa and insurify; `dev lg pe` shows persona logs only. `dev st s` stops sejfa; `dev up` (or `dev r s`) starts it again. `attach` needs exactly one process.
+
+**`dev wait`** polls each launched process's health endpoint every 5s, for up to 10 minutes (`DEV_WAIT_INTERVAL_SECONDS`, `DEV_WAIT_TIMEOUT_SECONDS`). It fails right away if a process dies, and skips processes without a health port. Chain it after a start: `dev up && dev wait`.
 
 **Starting a subset:** `dev up s c` starts only sejfa and claimdocs, which saves memory and build time. overmind fixes its process list at start, so processes left out show as `not started` in `dev ls` and `dev restart` can't start them. To change the set, run `dev down && dev up <process...>`. `dev reload` skips changed processes that weren't launched.
 

@@ -161,6 +161,11 @@ DEV_DEAD_STATE=dead
 DEV_WINDOWLESS_STATE="no window"
 DEV_WINDOWLESS_REMEDY="its tmux window was closed, overmind can't restart it. Run: dev down && dev up"
 DEV_CRASH_TAIL_LINES=20
+DEV_HEALTHY_CODE=200
+DEV_UNHEALTHY_CODE=503
+DEV_UNREACHABLE_CODE=000
+DEV_WAIT_TIMEOUT_SECONDS=600
+DEV_WAIT_INTERVAL_SECONDS=5
 # "<shortcut>:<service>" — a shortcut selects every Procfile process named "<service>-*".
 DEV_SERVICE_SHORTCUTS=(
   s:sejfa
@@ -186,6 +191,7 @@ usage: dev <command> [process...]
   restart, r <process...>   restart the given processes
   stop, st <process...>     stop the given processes, overmind keeps running (dev up starts them again)
   status, s                 show process status
+  wait, w                   wait until every launched process is healthy, then notify
   clear, c                  clear the log file
   help, h                   full docs (docs/dev.md)
 process names (partial match ok): $(_dev_process_names | tr '\n' ' ')
@@ -212,6 +218,12 @@ _dev_health_port() {
   done
 }
 
+# Prints the HTTP status of the health endpoint, 000 when nothing answers.
+_dev_health_code() {
+  curl -s -o /dev/null -w '%{http_code}' --max-time "$DEV_HEALTH_TIMEOUT_SECONDS" \
+    -H "$DEV_HEALTH_HOST_HEADER" "http://localhost:${1}${DEV_HEALTH_PATH}"
+}
+
 _dev_health() {
   local port="$1"
   local code
@@ -221,14 +233,62 @@ _dev_health() {
     return
   fi
 
-  code="$(curl -s -o /dev/null -w '%{http_code}' --max-time "$DEV_HEALTH_TIMEOUT_SECONDS" \
-    -H "$DEV_HEALTH_HOST_HEADER" "http://localhost:${port}${DEV_HEALTH_PATH}")"
+  code="$(_dev_health_code "$port")"
   case "$code" in
-    200) printf "\033[32m%-10s\033[0m" "healthy" ;;
-    503) printf "\033[31m%-10s\033[0m" "unhealthy" ;;
-    000) printf "\033[90m%-10s\033[0m" "down" ;;
+    "$DEV_HEALTHY_CODE") printf "\033[32m%-10s\033[0m" "healthy" ;;
+    "$DEV_UNHEALTHY_CODE") printf "\033[31m%-10s\033[0m" "unhealthy" ;;
+    "$DEV_UNREACHABLE_CODE") printf "\033[90m%-10s\033[0m" "down" ;;
     *)   printf "\033[33m%-10s\033[0m" "http ${code}" ;;
   esac
+}
+
+_dev_notify() {
+  osascript -e "display notification \"$1\" with title \"dev\"" >/dev/null 2>&1 || true
+}
+
+# Polls every launched process until its health endpoint answers 200. Fails as soon as one dies,
+# since a dead process never becomes healthy, or when DEV_WAIT_TIMEOUT_SECONDS runs out.
+_dev_wait() {
+  local process port dead pending waited=0
+  local -A ports=()
+
+  _dev_require_running || return 1
+  while read -r process; do
+    port="$(_dev_health_port "$process")"
+    if [[ -z "$port" ]]; then
+      echo "dev wait: ${process} has no health port, not waiting for it" >&2
+      continue
+    fi
+    ports["$process"]="$port"
+  done < <(overmind_lfant_statuses | cut -d' ' -f1)
+
+  while true; do
+    dead="$(overmind_lfant_dead_processes | tr '\n' ' ')"
+    if [[ -n "${dead// /}" ]]; then
+      echo "dev wait: ${dead}died, see: dev logs ${dead}" >&2
+      _dev_notify "Died: ${dead}"
+      return 1
+    fi
+
+    pending=""
+    for process in "${!ports[@]}"; do
+      [[ "$(_dev_health_code "${ports[$process]}")" == "$DEV_HEALTHY_CODE" ]] || pending+="${process} "
+    done
+    if [[ -z "$pending" ]]; then
+      echo "dev wait: all ${#ports[@]} processes healthy after ${waited}s"
+      _dev_notify "All ${#ports[@]} processes healthy"
+      return 0
+    fi
+
+    if [[ "$waited" -ge "$DEV_WAIT_TIMEOUT_SECONDS" ]]; then
+      echo "dev wait: gave up after ${waited}s, not healthy: ${pending}" >&2
+      _dev_notify "Not healthy after ${waited}s: ${pending}"
+      return 1
+    fi
+    echo "dev wait: ${waited}s, waiting for ${pending}"
+    sleep "$DEV_WAIT_INTERVAL_SECONDS"
+    waited=$((waited + DEV_WAIT_INTERVAL_SECONDS))
+  done
 }
 
 _dev_state_color() {
@@ -450,6 +510,9 @@ dev() {
       _dev_require_running || return 1
       overmind status -s "$OVERMIND_LFANT_SOCKET"
       ;;
+    wait|w)
+      _dev_wait
+      ;;
     help|h)
       glow  "${DOTFILES_DOCS_DIR}/dev.md"
       ;;
@@ -464,7 +527,7 @@ dev() {
   esac
 }
 
-DEV_COMMANDS=(up down reload ls logs attach restart stop status clear help)
+DEV_COMMANDS=(up down reload ls logs attach restart stop status wait clear help)
 # Commands whose arguments are processes (long and short names).
 DEV_PROCESS_COMMANDS=(up u logs lg attach a restart r stop st)
 
