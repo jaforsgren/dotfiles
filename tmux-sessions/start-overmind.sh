@@ -37,6 +37,34 @@ overmind_start_cmd() {
 # stamp-log.pl adds the timestamps lnav needs and strips color codes.
 ECHO_LOOP_CMD="while true; do overmind echo -s '${SOCKET}' 2>/dev/null | '${OVERMIND_DIR}/stamp-log.pl' >> '${LOG_FILE}'; sleep ${ECHO_RETRY_SECONDS}; done"
 
+INFRA_COMPOSE_FILE="${APP_ROOT}/develophub-docker/docker-compose.yml"
+
+# Services with restart "no" are one-shots (e.g. azurite-init) that exit when done, so they
+# never count as down.
+infra_services_down() {
+    local long_running running
+    long_running="$(docker compose -f "$INFRA_COMPOSE_FILE" config --format json |
+        jq -r '.services | to_entries[] | select(.value.restart != "no") | .key' | sort)"
+    running="$(docker compose -f "$INFRA_COMPOSE_FILE" ps --status running --services | sort)"
+    comm -23 <(echo "$long_running") <(echo "$running")
+}
+
+# The apps crash on start without their emulators and databases, so bring those up first.
+# compose is only invoked when something is down: `up` resolves every service's image, even for
+# running containers, so a compose file edit (e.g. a new emulator tag) would otherwise pull or
+# fail on every dev up. --no-recreate keeps running containers, and their data, as they are.
+ensure_infra_running() {
+    local down
+    if ! docker info >/dev/null 2>&1; then
+        echo "Docker is not running, start Docker Desktop and rerun 'dev up'."
+        exit 1
+    fi
+    down="$(infra_services_down)"
+    [[ -n "$down" ]] || return 0
+    echo "Starting infra that is down: $(tr '\n' ' ' <<<"$down")"
+    docker compose -f "$INFRA_COMPOSE_FILE" up -d --no-recreate
+}
+
 window_exists() {
     tmux list-windows -t "=${SESSION}" -F '#{window_name}' | grep -qxF "$1"
 }
@@ -98,6 +126,8 @@ procfile_changed_since_start() {
     diff "$PROCFILE_SNAPSHOT" "$PROCFILE" | grep -E '^[<>]' | sed -e 's/^</  running:/' -e 's/^>/  new:    /'
     return 0
 }
+
+ensure_infra_running
 
 if ! tmux has-session -t "=${SESSION}" 2>/dev/null; then
     : > "$LOG_FILE"

@@ -38,6 +38,7 @@ Run all lfant .NET apps (big-tusks-services + Sejfa.Internal) via [overmind](htt
 **Starting a subset:** `dev up s c` starts only sejfa and claimdocs, which saves memory and build time. overmind fixes its process list at start, so processes left out show as `not started` in `dev ls` and `dev restart` can't start them. To change the set, run `dev down && dev up <process...>`. `dev reload` skips changed processes that weren't launched.
 
 **`dev up` is safe to rerun:**
+- First checks the docker infra in `~/DEV/lfant/develophub-docker` (Cosmos, Azurite, Service Bus, Postgres). If any long-running service is down, it runs `docker compose up -d --no-recreate`. Containers that are already running are never recreated, so their data stays. If Docker itself isn't running, `dev up` stops and says so.
 - No session → start everything.
 - Overmind stopped → restart it, preserve logs.
 - Running → restart only dead processes. Passing processes while overmind is running is refused, because overmind can't change its process list.
