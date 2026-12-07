@@ -61,6 +61,15 @@ if [[ $- == *i* ]] && [[ -f "$HOME/.local/share/blesh/ble.sh" ]]; then
   source "$HOME/.local/share/blesh/ble.sh" --attach=none
 fi
 
+# The auto_complete keymap is only active while a suggestion is shown,
+# so TAB still falls back to regular completion when there is none.
+[[ ${BLE_VERSION-} ]] && ble-bind -m auto_complete -f TAB auto_complete/insert
+
+# Git completion (branches for checkout, including the co/coo aliases)
+# --------------------------------------------------------------------------
+GIT_COMPLETION_SCRIPT="/opt/homebrew/etc/bash_completion.d/git-completion.bash"
+[[ $- == *i* ]] && [[ -f "$GIT_COMPLETION_SCRIPT" ]] && source "$GIT_COMPLETION_SCRIPT"
+
 # GIT functions
 # --------------------------------------------------------------------------
 difffunc() { git diff -G ".*$@.*" -- ':!*json'; }
