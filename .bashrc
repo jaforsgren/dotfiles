@@ -183,6 +183,15 @@ shopt -s histappend
 
 PROMPT_COMMAND="history -a; history -n${PROMPT_COMMAND:+; $PROMPT_COMMAND}"
 
+# macOS libmalloc prints "MallocStackLogging: can't turn off malloc stack logging"
+# for every new process when these leak into the env (debuggers/tools set them
+# mid-session). Clear them at startup and before every prompt.
+clear_malloc_stack_logging() {
+  unset MallocStackLogging MallocStackLoggingNoCompact MallocStackLoggingDirectory
+}
+clear_malloc_stack_logging
+PROMPT_COMMAND="clear_malloc_stack_logging; $PROMPT_COMMAND"
+
 # ----------------------------------------
 # NVM setup
 # ----------------------------------------
