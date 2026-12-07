@@ -88,6 +88,8 @@ Log format: `<timestamp> <process> | <line>`
 
 ## Changing the Procfile
 
+Processes run with `DEVELOPHUB_LOCAL_PACKAGES=false` (set in `overmind/procshell.sh`), so they build against published DevelopHub packages. To build a process against the local `develophub.common` sources, prefix its Procfile command with `DEVELOPHUB_LOCAL_PACKAGES=true` (as `sejfa-appapi` does).
+
 overmind reads `Procfile.lfant` only at start. `dev reload` applies changed commands to the running instance and restarts only the processes whose line changed. It rewrites the per-process script overmind runs from its temp dir (`overmind/reload.sh` explains why that works), so it depends on overmind internals: verified on 2.5.1, and it refuses rather than guessing if a process isn't run from such a script. Adding or removing a process still needs `dev down && dev up`.
 
 
